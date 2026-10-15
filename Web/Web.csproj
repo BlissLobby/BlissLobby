@@ -10,6 +10,10 @@
 
   <ItemGroup>
     <PackageReference Include="Blazilla" Version="2.4.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="Nagasudhir.SmartStaticGrid" Version="1.0.3" />
     <PackageReference Include="Radzen.Blazor" Version="10.3.2" />
   </ItemGroup>
