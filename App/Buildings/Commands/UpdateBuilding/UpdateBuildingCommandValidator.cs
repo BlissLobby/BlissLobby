@@ -1,3 +1,4 @@
+using App.Buildings.Validators;
 using App.Common.Interfaces;
 
 namespace App.Buildings.Commands.UpdateBuilding;
@@ -6,7 +7,7 @@ public class UpdateBuildingCommandValidator : AbstractValidator<UpdateBuildingCo
 {
     private readonly IApplicationDbContext _dbContext;
 
-    public UpdateBuildingCommandValidator(IApplicationDbContext dbContext)
+    public UpdateBuildingCommandValidator(IApplicationDbContext dbContext, IUser user)
     {
         _dbContext = dbContext;
 
@@ -15,7 +16,8 @@ public class UpdateBuildingCommandValidator : AbstractValidator<UpdateBuildingCo
 
         RuleFor(v => v.ClusterId)
             .NotEmpty().WithMessage("Cluster is required")
-            .MustAsync(BeAValidClusterId).WithMessage("Cluster does not exist in the database");
+            .MustAsync(BeAValidClusterId).WithMessage("Cluster does not exist in the database")
+            .MustHaveValidClusterIdForClusterAdmin(dbContext, user).WithMessage("Only cluster admins can update buildings in their cluster");
 
         RuleFor(v => v.Name)
             .NotEmpty().WithMessage("Building name is required")

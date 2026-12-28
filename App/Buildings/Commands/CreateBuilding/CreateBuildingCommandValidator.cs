@@ -1,18 +1,19 @@
 using App.Common.Interfaces;
+using App.Buildings.Validators;
 
 namespace App.Buildings.Commands.CreateBuilding;
 
 public class CreateBuildingCommandValidator : AbstractValidator<CreateBuildingCommand>
 {
     private readonly IApplicationDbContext _dbContext;
-
-    public CreateBuildingCommandValidator(IApplicationDbContext dbContext)
+    public CreateBuildingCommandValidator(IApplicationDbContext dbContext, IUser user)
     {
         _dbContext = dbContext;
 
         RuleFor(v => v.ClusterId)
             .NotEmpty().WithMessage("Cluster is required")
-            .MustAsync(BeAValidClusterId).WithMessage("Cluster does not exist in the database");
+            .MustAsync(BeAValidClusterId).WithMessage("Cluster does not exist in the database")
+            .MustHaveValidClusterIdForClusterAdmin(dbContext, user).WithMessage("Only cluster admins can create buildings in their cluster");
 
         RuleFor(v => v.Name)
             .NotEmpty().WithMessage("Building name is required")
@@ -62,6 +63,4 @@ public class CreateBuildingCommandValidator : AbstractValidator<CreateBuildingCo
         return !await _dbContext.Buildings.AsNoTracking()
             .AnyAsync(b => b.ClusterId == command.ClusterId && b.Name == command.Name, cancellationToken);
     }
-
-
 }
