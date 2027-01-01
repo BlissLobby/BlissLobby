@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace App.Users.Commands.CreateUser;
 
-[Authorize(Roles = Roles.Administrator)]
+[Authorize(Roles = $"{Roles.Administrator},{Roles.ClusterAdmin}")]
 public class CreateUserCommand : IRequest<IdentityResult>
 {
     public string Username { get; set; } = default!;

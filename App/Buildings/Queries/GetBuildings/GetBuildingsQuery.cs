@@ -12,7 +12,8 @@ public class GetBuildingsQueryHandler(IApplicationDbContext dbContext) : IReques
 {
     public async Task<List<Building>> Handle(GetBuildingsQuery req, CancellationToken cancellationToken)
     {
-        List<Building> buildings = await dbContext.Buildings.AsNoTracking().ToListAsync(cancellationToken);
-        return buildings;
+        var query = dbContext.Buildings.AsNoTracking();
+
+        return await query.ToListAsync(cancellationToken);
     }
 }

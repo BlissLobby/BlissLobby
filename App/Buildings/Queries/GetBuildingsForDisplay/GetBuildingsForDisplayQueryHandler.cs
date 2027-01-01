@@ -1,14 +1,22 @@
 using App.Common.Interfaces;
 using App.Common.Pagination;
+using Domain.Constants;
 
 namespace App.Buildings.Queries.GetBuildingsForDisplay;
 
-public class GetBuildingsForDisplayQueryHandler(IApplicationDbContext dbContext) : IRequestHandler<GetBuildingsForDisplayQuery, PaginationResponse<BuildingListDto>>
+public class GetBuildingsForDisplayQueryHandler(IApplicationDbContext dbContext, IUser user) : IRequestHandler<GetBuildingsForDisplayQuery, PaginationResponse<BuildingListDto>>
 {
     public async Task<PaginationResponse<BuildingListDto>> Handle(GetBuildingsForDisplayQuery buildingsQuery, CancellationToken cancellationToken)
     {
         var req = buildingsQuery.Query;
         IQueryable<Domain.Entities.Building> buildings = dbContext.Buildings.Include(b => b.Cluster).AsNoTracking();
+
+        // For cluster admins, filter buildings for which they are cluster admins
+        if (user.Roles?.Contains(Roles.ClusterAdmin) == true)
+        {
+            buildings = buildings.Where(b => dbContext.ClusterAdmins
+                .Any(ca => ca.ClusterId == b.ClusterId && ca.AdminId == user.Id));
+        }
 
         // filter the buildings as per each of req.Filters
         buildings = buildings.ApplyFilters(req.Filters);

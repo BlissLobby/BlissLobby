@@ -16,17 +16,6 @@ public class DeleteBuildingCommandHandler(IApplicationDbContext dbContext, IUser
         if (building == null)
             return false;
 
-        // for a clusterAdmin check if they have permission to delete this building
-        if (user.Roles?.Contains(Roles.ClusterAdmin) == true)
-        {
-            var isClusterAdmin = await dbContext.ClusterAdmins
-                                    .AnyAsync(c => c.ClusterId == building.ClusterId
-                                                && c.AdminId == user.Id, cancellationToken);
-            if (!isClusterAdmin)
-            {
-                return false;
-            }
-        }
         dbContext.Buildings.Remove(building);
         await dbContext.SaveChangesAsync(cancellationToken);
 

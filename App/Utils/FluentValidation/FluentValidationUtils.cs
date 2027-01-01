@@ -20,7 +20,7 @@ public static class FluentValidationUtils
     public static bool BeAValidPhoneNumber(string? phoneNumber)
     {
         // Allow null phone number, use NotEmpty rule to enforce if needed
-        if (phoneNumber == null) return true;
+        if (string.IsNullOrWhiteSpace(phoneNumber)) return true;
 
         // Regex to check valid phone number.
         string pattern = @"^[+]{1}(?:[0-9\-\(\)\/\.]\s?){6,15}[0-9]{1}$";

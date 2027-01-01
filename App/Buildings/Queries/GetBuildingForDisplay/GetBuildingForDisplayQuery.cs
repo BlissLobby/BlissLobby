@@ -1,9 +1,10 @@
 using App.Common.Interfaces;
 using App.Common.Security;
+using Domain.Constants;
 
 namespace App.Buildings.Queries.GetBuildingForDisplay;
 
-[Authorize]
+[Authorize(Roles = $"{Roles.Administrator},{Roles.ClusterAdmin}")]
 public record GetBuildingForDisplayQuery(string Id) : IRequest<BuildingDto?>;
 
 public class GetBuildingForDisplayQueryHandler(IApplicationDbContext dbContext) : IRequestHandler<GetBuildingForDisplayQuery, BuildingDto?>

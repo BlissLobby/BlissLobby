@@ -1,2 +1,2 @@
 ﻿@using Domain.Constants
-@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = Roles.Administrator)]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = $"{Roles.Administrator},{Roles.ClusterAdmin}")]

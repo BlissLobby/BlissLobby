@@ -19,16 +19,35 @@ public static class BuildingValidationExtensions
                 if (user.Roles?.Contains(Roles.ClusterAdmin) == true)
                 {
                     // Implementation for clusteradmin validation
-                    var isClusterAdmin = await dbContext.ClusterAdmins
+                    return await dbContext.ClusterAdmins
                                             .AnyAsync(c => c.ClusterId == clusterId
                                                         && c.AdminId == user.Id, cancellationToken);
-                    if (!isClusterAdmin)
-                    {
-                        return false;
-                    }
+                }
+                return true;
+            });
+    }
+
+    public static IRuleBuilderOptions<T, string> MustHaveValidBuildingIdForClusterAdmin<T>(
+        this IRuleBuilder<T, string> ruleBuilder,
+        IApplicationDbContext dbContext,
+        IUser user)
+    {
+        return ruleBuilder
+            .MustAsync(async (command, buildingId, cancellationToken) =>
+            {
+                if (string.IsNullOrWhiteSpace(buildingId)) return false;
+
+                // For a clusteradmin, check if the buildingid belongs to clusteradmin
+                if (user.Roles?.Contains(Roles.ClusterAdmin) == true)
+                {
+                    // check if the building belongs to a cluster that the clusteradmin manages
+                    return await dbContext.Buildings
+                                    .AnyAsync(b => b.Id == buildingId
+                                                && dbContext.ClusterAdmins.Any(ca => ca.ClusterId == b.ClusterId
+                                                                                   && ca.AdminId == user.Id),
+                                              cancellationToken);
                 }
                 return true;
             });
     }
 }
-

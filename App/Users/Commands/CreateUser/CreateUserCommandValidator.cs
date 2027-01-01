@@ -1,16 +1,13 @@
-﻿using App.Common.Interfaces;
+﻿using App.Buildings.Validators;
+using App.Common.Interfaces;
 using App.Utils.FluentValidation;
 
 namespace App.Users.Commands.CreateUser;
 
 public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
 {
-    private readonly IApplicationDbContext _dbContext;
-
-    public CreateUserCommandValidator(IApplicationDbContext dbContext)
+    public CreateUserCommandValidator(IApplicationDbContext dbContext, IUser user)
     {
-        _dbContext = dbContext;
-
         RuleFor(v => v.Username)
             .NotEmpty().WithMessage("Username is required")
             .MinimumLength(3).WithMessage("Username must be at least 3 characters long")
@@ -29,21 +26,13 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
         RuleFor(v => v.UserRole)
             .Must(FluentValidationUtils.BeAValidRole).WithMessage("Invalid role provided");
 
-        RuleFor(v => v.BuildingId)
-            .MustAsync(BeAValidBuildingId).WithMessage("Building Id is not present in the database");
+        RuleFor(v => v.BuildingId ?? string.Empty)
+            .MustHaveValidBuildingIdForClusterAdmin(dbContext, user)
+            .WithMessage("Building Id not present or insufficient permissions");
 
         RuleFor(v => v.Password)
                 .NotEmpty().WithMessage("Password is required")
                 .Equal(v => v.ConfirmPassword).WithMessage("Passwords do not match");
 
-    }
-
-    // custom rule to validate BuildingId
-    private async Task<bool> BeAValidBuildingId(string? buildingId, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(buildingId)) return true;
-
-        return await _dbContext.Buildings.AsNoTracking()
-                            .AnyAsync(b => b.Id == buildingId, cancellationToken);
     }
 }

@@ -1,16 +1,29 @@
-﻿using App.Common.Pagination;
+﻿using App.Common.Interfaces;
+using App.Common.Pagination;
 using Domain.Constants;
 using Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 
 namespace App.Users.Queries.GetUsersForDisplay;
 
-public class GetUsersForDisplayQueryHandler(UserManager<ApplicationUser> userManager) : IRequestHandler<GetUsersForDisplayQuery, PaginationResponse<UserListDto>>
+public class GetUsersForDisplayQueryHandler(UserManager<ApplicationUser> userManager, IApplicationDbContext dbContext, IUser user) : IRequestHandler<GetUsersForDisplayQuery, PaginationResponse<UserListDto>>
 {
     public async Task<PaginationResponse<UserListDto>> Handle(GetUsersForDisplayQuery usersQuery, CancellationToken cancellationToken)
     {
         var req = usersQuery.Query;
         IQueryable<ApplicationUser> users = userManager.Users;
+
+        // For cluster admins, filter users of buildings for which they are cluster admins
+        if (user.Roles?.Contains(Roles.ClusterAdmin) == true)
+        {
+            var adminClusterIds = dbContext.ClusterAdmins
+                                    .Where(ca => ca.AdminId == user.Id)
+                                    .Select(ca => ca.ClusterId);
+
+            users = users.Where(u => u.BuildingId != null 
+                                && dbContext.Buildings
+                                .Any(b => b.Id == u.BuildingId && adminClusterIds.Contains(b.ClusterId)));
+        }
 
         // filter the user as per each of req.Filters
         users = users.ApplyFilters(req.Filters);
