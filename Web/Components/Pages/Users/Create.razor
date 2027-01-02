@@ -72,12 +72,9 @@ else
                         <RadzenFormField Text="User Role" Variant="Variant.Outlined">
                             <select name="Input.UserRole" class="rz-dropdown rz-state-default w-100">
                                 <option value="">Select a Role...</option>
-                                @foreach (var role in Roles.GetRoles())
+                                @foreach (var role in AvailableRoles)
                                 {
-                                    if (!role.Equals(Roles.Administrator))
-                                    {
-                                        <option value="@role" selected="@(role == Input.UserRole)">@role</option>
-                                    }
+                                    <option value="@role" selected="@(role == Input.UserRole)">@role</option>
                                 }
                             </select>
                         </RadzenFormField>
@@ -121,7 +118,7 @@ else
                             <select name="Input.BuildingId" class="rz-dropdown rz-state-default w-100">
                                 @foreach (var building in Buildings)
                                 {
-                                    <option value="@building.Id" selected="@(building.Id == Input.BuildingId)">@building.Name</option>
+                                    <option value="@building.Id" selected="@(building.Id == (Input.BuildingId ?? ""))">@building.Name</option>
                                 }
                             </select>
                         </RadzenFormField>
@@ -143,6 +140,7 @@ else
 @code {
     private EditContext editContext = default!;
     private ValidationMessageStore? messageStore;
+    private IEnumerable<string> AvailableRoles { get; set; } = [];
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -180,6 +178,12 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        var isClusterAdmin = HttpContext.User.IsInRole(Roles.ClusterAdmin);
+
+        AvailableRoles = isClusterAdmin
+            ? [Roles.Resident, Roles.LobbyPersonnel]
+            : Roles.GetRoles().Where(r => r != Roles.Administrator);
+
         Buildings = (await mediator.Send(new GetBuildingsQuery()))
                         .Prepend(new Building() { Id = "", Name = "Select a Building..." }).ToList();
         Input ??= new();

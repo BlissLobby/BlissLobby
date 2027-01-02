@@ -1,6 +1,5 @@
 using App.Buildings.Validators;
 using App.Common.Interfaces;
-using Domain.Constants;
 
 namespace App.Buildings.Commands.DeleteBuilding;
 
@@ -10,7 +9,7 @@ public class DeleteBuildingCommandValidator : AbstractValidator<DeleteBuildingCo
     {
         RuleFor(v => v.Id)
             .NotEmpty().WithMessage("Building ID is required")
-            .MustHaveValidBuildingIdForClusterAdmin(dbContext, user)
+            .MustHaveValidBuildingId(dbContext, user)
             .WithMessage("Invalid building ID or insufficient permissions");
     }
 }

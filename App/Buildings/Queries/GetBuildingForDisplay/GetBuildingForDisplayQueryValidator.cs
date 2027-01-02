@@ -9,7 +9,7 @@ public class GetBuildingForDisplayQueryValidator : AbstractValidator<GetBuilding
     {
         RuleFor(v => v.Id)
             .NotEmpty().WithMessage("Building ID is required")
-            .MustHaveValidBuildingIdForClusterAdmin(dbContext, user)
+            .MustHaveValidBuildingId(dbContext, user)
             .WithMessage("Invalid building ID or insufficient permissions");
     }
 }

@@ -1,6 +1,7 @@
 ﻿@page "/Users/Edit/{Id}"
 
 @using App.Buildings.Queries.GetBuildings
+@using App.Common.Interfaces
 @using App.Users.Commands.UpdateUser
 @using Blazilla
 @using Domain.Entities
@@ -11,6 +12,7 @@
 @inject RedirectManager RedirectManager
 @inject IMediator mediator
 @inject StatusMessageService StatusMessage
+@inject IUser CurrentUser
 
 <PageTitle>Edit user</PageTitle>
 
@@ -78,12 +80,9 @@ else
                         <RadzenFormField Text="User Role" Variant="Variant.Outlined">
                             <select name="Input.UserRole" class="rz-dropdown rz-state-default w-100">
                                 <option value="">Select a Role...</option>
-                                @foreach (var role in Roles.GetRoles())
+                                @foreach (var role in AvailableRoles)
                                 {
-                                    if (!role.Equals(Roles.Administrator))
-                                    {
-                                        <option value="@role" selected="@(role == Input.UserRole)">@role</option>
-                                    }
+                                    <option value="@role" selected="@(role == Input.UserRole)">@role</option>
                                 }
                             </select>
                         </RadzenFormField>
@@ -126,7 +125,7 @@ else
                             <select name="Input.BuildingId" class="rz-dropdown rz-state-default w-100">
                                 @foreach (var building in Buildings)
                                 {
-                                    <option value="@building.Id" selected="@(building.Id == Input.BuildingId)">@building.Name</option>
+                                    <option value="@building.Id" selected="@(building.Id == (Input.BuildingId ?? ""))">@building.Name</option>
                                 }
                             </select>
                         </RadzenFormField>
@@ -151,6 +150,7 @@ else
 
     private EditContext editContext = default!;
     private ValidationMessageStore? messageStore;
+    private IEnumerable<string> AvailableRoles { get; set; } = [];
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -188,6 +188,13 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        // Determine available roles based on the logged-in user's role
+        var isClusterAdmin = CurrentUser.Roles?.Contains(Roles.ClusterAdmin) == true;
+
+        AvailableRoles = isClusterAdmin
+            ? [Roles.Resident, Roles.LobbyPersonnel]
+            : Roles.GetRoles().Where(r => r != Roles.Administrator);
+
         // check if it is a post back or initial load
         if (Input is null)
         {

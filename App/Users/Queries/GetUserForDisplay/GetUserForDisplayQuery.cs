@@ -1,5 +1,6 @@
 ﻿using App.Common.Interfaces;
 using App.Common.Security;
+using App.Users.Queries.Extensions;
 using Domain.Constants;
 using Domain.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -13,20 +14,33 @@ public class GetUserForDisplayQueryHandler(UserManager<ApplicationUser> userMana
 {
     public async Task<UserDto?> Handle(GetUserForDisplayQuery usersQuery, CancellationToken cancellationToken)
     {
-        var query = userManager.Users.Where(u => u.Id == usersQuery.Id);
-
-        if (loggedInUser.Roles?.Contains(Roles.ClusterAdmin) == true)
+        var user = await userManager.Users
+        .Where(u => u.Id == usersQuery.Id)
+        .ApplyUserVisibilityRules(dbContext, loggedInUser)
+        .AsNoTracking()
+        .Select(u => new
         {
-            query = query.Where(u => u.BuildingId != null &&
-                dbContext.Buildings.Any(b => b.Id == u.BuildingId &&
-                    dbContext.ClusterAdmins.Any(ca => ca.ClusterId == b.ClusterId && ca.AdminId == loggedInUser.Id)));
-        }
+            u.Id,
+            u.UserName,
+            u.DisplayName,
+            u.Email,
+            u.EmailConfirmed,
+            u.PhoneNumber,
+            u.PhoneNumberConfirmed,
+            u.TwoFactorEnabled,
+            u.BuildingId
+        })
+        .FirstOrDefaultAsync(cancellationToken);
 
-        var user = await query.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
         if (user is null)
         {
             return null;
         }
+
+        var roles = await dbContext.UserRoles
+            .Where(ur => ur.UserId == user.Id)
+            .Join(dbContext.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name!)
+            .ToListAsync(cancellationToken);
 
         return new UserDto
         {
@@ -39,7 +53,7 @@ public class GetUserForDisplayQueryHandler(UserManager<ApplicationUser> userMana
             PhoneConfirmed = user.PhoneNumberConfirmed,
             TwoFactorEnabled = user.TwoFactorEnabled,
             BuildingId = user.BuildingId,
-            Roles = [.. await userManager.GetRolesAsync(user)]
+            Roles = roles
         };
     }
 }

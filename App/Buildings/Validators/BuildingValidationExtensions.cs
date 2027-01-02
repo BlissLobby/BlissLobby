@@ -27,27 +27,33 @@ public static class BuildingValidationExtensions
             });
     }
 
-    public static IRuleBuilderOptions<T, string> MustHaveValidBuildingIdForClusterAdmin<T>(
+    public static IRuleBuilderOptions<T, string> MustHaveValidBuildingId<T>(
         this IRuleBuilder<T, string> ruleBuilder,
         IApplicationDbContext dbContext,
-        IUser user)
+        IUser user,
+        bool isBuildingIdOptional = true)
     {
         return ruleBuilder
             .MustAsync(async (command, buildingId, cancellationToken) =>
             {
-                if (string.IsNullOrWhiteSpace(buildingId)) return false;
+                if (string.IsNullOrWhiteSpace(buildingId)) return isBuildingIdOptional;
 
-                // For a clusteradmin, check if the buildingid belongs to clusteradmin
+                var buildingQuery = dbContext.Buildings.AsNoTracking();
+                
                 if (user.Roles?.Contains(Roles.ClusterAdmin) == true)
                 {
                     // check if the building belongs to a cluster that the clusteradmin manages
-                    return await dbContext.Buildings
+                    return await buildingQuery
                                     .AnyAsync(b => b.Id == buildingId
-                                                && dbContext.ClusterAdmins.Any(ca => ca.ClusterId == b.ClusterId
-                                                                                   && ca.AdminId == user.Id),
-                                              cancellationToken);
+                                    && dbContext.ClusterAdmins.Any(ca => ca.ClusterId == b.ClusterId
+                                                                        && ca.AdminId == user.Id),
+                                    cancellationToken);
                 }
-                return true;
+                else
+                {
+                    // For other roles, just check if the building exists
+                    return await buildingQuery.AnyAsync(b => b.Id == buildingId, cancellationToken);
+                }
             });
     }
 }
